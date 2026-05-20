@@ -3,13 +3,15 @@ package com.checkout.payment.gateway.controller;
 import static com.checkout.payment.gateway.enums.PaymentStatus.AUTHORIZED;
 import static com.checkout.payment.gateway.enums.PaymentStatus.DECLINED;
 import static com.checkout.payment.gateway.enums.PaymentStatus.REJECTED;
+import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.hamcrest.Matchers.hasSize;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.checkout.payment.gateway.exception.BankServiceException;
 import com.checkout.payment.gateway.exception.EventProcessingException;
@@ -185,6 +187,35 @@ class PaymentGatewayControllerTest {
             """))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.status").value(REJECTED.getName()));
+
+    verifyNoInteractions(paymentGatewayService);
+  }
+
+  @Test
+  void processPaymentReturnsAllValidationErrors() throws Exception {
+    mvc.perform(post("/payments")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("""
+            {
+              "card_number": "abc123",
+              "expiry_month": 13,
+              "expiry_year": -1,
+              "currency": "AUD",
+              "amount": 0,
+              "cvv": "12"
+            }
+            """))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.status").value(REJECTED.getName()))
+        .andExpect(jsonPath("$.errors", hasSize(6)))
+        .andExpect(jsonPath("$.errors", containsInAnyOrder(
+            "Card number must be 14-19 numeric digits",
+            "Expiry month must be between 1 and 12",
+            "Expiry year must be a positive number",
+            "Only allowed currencies must be provided",
+            "Amount must be a positive integer in minor currency units",
+            "CVV must be 3-4 numeric digits"
+        )));
 
     verifyNoInteractions(paymentGatewayService);
   }

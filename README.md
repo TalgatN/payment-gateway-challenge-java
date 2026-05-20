@@ -98,7 +98,11 @@ Example rejected response:
 ```json
 {
   "status": "Rejected",
-  "message": "Card number must be between 14 and 19 numeric characters"
+  "message": "Card number must be 14-19 numeric digits; Amount must be a positive integer in minor currency units",
+  "errors": [
+    "Card number must be 14-19 numeric digits",
+    "Amount must be a positive integer in minor currency units"
+  ]
 }
 ```
 

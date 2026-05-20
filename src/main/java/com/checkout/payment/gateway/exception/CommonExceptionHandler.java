@@ -3,6 +3,7 @@ package com.checkout.payment.gateway.exception;
 import static com.checkout.payment.gateway.enums.PaymentStatus.REJECTED;
 
 import com.checkout.payment.gateway.model.ErrorResponse;
+import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -27,14 +28,22 @@ public class CommonExceptionHandler {
   public ResponseEntity<ErrorResponse> handleValidationException(MethodArgumentNotValidException ex) {
     LOG.warn("Validation error: {}", ex.getMessage());
 
-    String errorMessage = ex.getBindingResult()
+    List<String> validationErrors = ex.getBindingResult()
         .getAllErrors()
         .stream()
-        .findFirst()
-        .map(error -> error.getDefaultMessage())
-        .orElse("Validation failed");
+        .map(error -> error.getDefaultMessage() == null
+            ? "Validation failed"
+            : error.getDefaultMessage())
+        .distinct()
+        .toList();
 
-    return new ResponseEntity<>(new ErrorResponse(REJECTED.getName(), errorMessage),
+    if (validationErrors.isEmpty()) {
+      validationErrors = List.of("Validation failed");
+    }
+
+    String errorMessage = String.join("; ", validationErrors);
+
+    return new ResponseEntity<>(new ErrorResponse(REJECTED.getName(), errorMessage, validationErrors),
         HttpStatus.BAD_REQUEST);
   }
 
@@ -47,5 +56,4 @@ public class CommonExceptionHandler {
   }
 
 }
-
 
